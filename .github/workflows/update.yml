@@ -1,0 +1,38 @@
+name: Update Guild Report
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'   # Runs automatically every 6 hours
+  workflow_dispatch:         # Adds a manual "Run workflow" button
+
+permissions:
+  contents: write
+
+jobs:
+  build-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install requests
+        run: pip install requests
+
+      - name: Generate Guild Report
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+        run: python guild_report.py
+
+      - name: Commit updated report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add index.html item_cache_v2.json
+          git diff --staged --quiet || git commit -m "Auto-update guild report"
+          git push
